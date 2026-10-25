@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meeting-scribe"
+version = "0.1.0"
+description = "Meeting/lecture minutes from audio: transcription, lightweight diarization, rule-based summary and action items, plus EN<->ZH simultaneous interpretation."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+keywords = ["whisper", "meeting-minutes", "diarization", "simultaneous-interpretation", "asr"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+
+[project.optional-dependencies]
+asr = ["faster-whisper>=1.0"]
+mt = ["transformers>=4.40", "sentencepiece>=0.2", "torch>=2.1"]
+live = ["sounddevice>=0.4.6", "pyttsx3>=2.90"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+scribe = "meeting_scribe.cli:main"
+
+[project.urls]
+Repository = "https://github.com/XiaoMa-77/meeting-scribe"
+Issues = "https://github.com/XiaoMa-77/meeting-scribe/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
