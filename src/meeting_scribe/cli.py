@@ -54,7 +54,23 @@ def _make_transcriber(args):
     return Transcriber(args.model, device=args.device)
 
 
+def _ensure_unicode_console() -> None:
+    """Windows cp1252-style consoles cannot print the Chinese help text;
+    upgrade those streams to UTF-8, but keep CJK-native consoles (GBK/Big5)."""
+    cjk_native = ("gbk", "gb2312", "gb18030", "cp936", "big5", "cp950")
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", "") or "").lower()
+        if (hasattr(stream, "reconfigure") and encoding
+                and not encoding.startswith("utf")
+                and encoding not in cjk_native):
+            try:
+                stream.reconfigure(encoding="utf-8")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _ensure_unicode_console()
     args = build_parser().parse_args(argv)
     try:
         return _dispatch(args)
