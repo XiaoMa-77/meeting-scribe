@@ -21,10 +21,12 @@ classifiers = [
 asr = ["faster-whisper>=1.0"]
 mt = ["transformers>=4.40", "sentencepiece>=0.2", "torch>=2.1"]
 live = ["sounddevice>=0.4.6", "pyttsx3>=2.90"]
+web = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1", "httpx>=0.27,<1"]
 dev = ["pytest>=8.0"]
 
 [project.scripts]
 scribe = "meeting_scribe.cli:main"
+scribe-web = "meeting_scribe.web:main"
 
 [project.urls]
 Repository = "https://github.com/XiaoMa-77/meeting-scribe"
@@ -35,6 +37,9 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+meeting_scribe = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,31 @@
+# Enable the HTTPS block only AFTER a trusted IP certificate has been issued.
+# Adapt paths if your Certbot --cert-name differs. Keep existing sites intact.
+server {
+    listen 80;
+    server_name 8.141.89.147;
+    location /.well-known/acme-challenge/ {
+        root /var/lib/letsencrypt;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name 8.141.89.147;
+    ssl_certificate /etc/letsencrypt/live/8.141.89.147/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/8.141.89.147/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }
+}

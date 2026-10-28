@@ -1,0 +1,57 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      SCRIBE_MODEL: ${SCRIBE_MODEL:-small}
+      SCRIBE_TRANSLATOR: marian
+      SCRIBE_CPU_THREADS: ${SCRIBE_CPU_THREADS:-4}
+      SCRIBE_MAX_SESSIONS: 1
+      SCRIBE_VAD_THRESHOLD: ${SCRIBE_VAD_THRESHOLD:-0.008}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    volumes:
+      - models:/models
+    ports:
+      - "127.0.0.1:${SCRIBE_LOCAL_PORT:-18080}:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Only enable on a server with free 80/443 ports; otherwise use existing proxy.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      SCRIBE_DOMAIN: ${SCRIBE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  models:
+  caddy_data:
+  caddy_config:

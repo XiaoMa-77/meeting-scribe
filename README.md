@@ -1,12 +1,22 @@
 # meeting-scribe · 录音到纪要，再到中英同传
 
+## iPhone 现场讲座实时字幕（新增）
+
+手机 Safari 持续收音，服务器识别英文并返回中文字幕。最新一句固定在字幕舞台原位更新，不再向下堆叠；中文默认大字显示，支持字号调整、专注模式、历史回看与导出，以及可关闭的粒子和音量光效。网站公开使用，无需登录；当前版本按前台亮屏使用设计。
+
+部署、使用与验收见 [部署说明](deploy/README.md)。网页入口为 `scribe-web`，依赖扩展为 `[web]`，真实推理还需 `[asr,mt]`。原有命令行功能保留。
+
+### 模型引用
+
+当前服务器的英文识别使用 **Whisper base**（OpenAI，MIT License）；英译中使用 **Helsinki-NLP/opus-mt-en-zh（MarianMT）**（Helsinki-NLP，Apache License 2.0）。两者在服务器本地推理。原始来源、转换权重与许可说明见 [模型引用与开源声明](THIRD_PARTY_MODELS.md) 和 [NOTICE](NOTICE)。页面设置中也提供模型来源链接。
+
 [![Tests](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 给研究生与工程师的本地语音流水线：**讲座/组会录音 → 转写 + 说话人分离 + 行动项纪要**，外加 **中英同声传译**（批量与实时麦克风两种模式）。设计取向是"本地优先"——CPU int8 推理、说话人分离不依赖 pyannote/HF token、LLM 只是可选增强，在无网环境核心功能照常工作。
 
-![pipeline](docs/pipeline.png)
+[原项目架构图](https://github.com/XiaoMa-77/meeting-scribe/blob/main/docs/pipeline.png)
 
 ## 快速开始
 

@@ -47,12 +47,14 @@ class Transcriber:
         return np.ascontiguousarray(source, dtype=np.float32)
 
     def transcribe(self, source, *, language: str | None = None,
-                   task: str = "transcribe") -> tuple[list[dict], dict]:
+                   task: str = "transcribe",
+                   initial_prompt: str | None = None) -> tuple[list[dict], dict]:
         """source: WAV path or 16 kHz mono float32 ndarray."""
         audio = self._audio(source)
         segments, info = self.model.transcribe(audio, language=language,
                                                task=task, vad_filter=True,
-                                               beam_size=5)
+                                               beam_size=5,
+                                               initial_prompt=initial_prompt)
         utterances = []
         for segment in segments:
             text = segment.text.strip()

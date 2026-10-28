@@ -10,3 +10,12 @@ evidence*/
 fixtures/*.wav
 .idea/
 .vscode/
+.env
+.venv/
+.venv-real/
+.planning/
+outputs/
+.coverage
+htmlcov/
+dist/
+build/

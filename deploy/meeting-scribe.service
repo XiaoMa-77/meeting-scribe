@@ -1,0 +1,21 @@
+[Unit]
+Description=Meeting Scribe live lecture captions
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=meeting-scribe
+Group=meeting-scribe
+WorkingDirectory=/opt/meeting-scribe/app
+EnvironmentFile=/opt/meeting-scribe/app.env
+ExecStart=/opt/meeting-scribe/runtime/bin/python -m uvicorn meeting_scribe.web:app --host 127.0.0.1 --port 18080 --ws-max-size 4096 --ws-max-queue 8
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
