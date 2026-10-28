@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" font-family="'PingFang SC','Microsoft YaHei','Hiragino Sans GB',system-ui,-apple-system,sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0a0f1c"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#5eead4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="330" rx="18" fill="url(#bg)"/>
+  <text x="460" y="34" text-anchor="middle" fill="#e5e7eb" font-size="20" font-weight="700">现场讲座实时字幕 · 端到端数据流</text>
+  <text x="460" y="56" text-anchor="middle" fill="#94a3b8" font-size="13">iPhone Safari 持续收音 → 服务器本地推理 → 原位大字中文字幕</text>
+
+  <!-- stage boxes -->
+  <!-- 1 手机收音 -->
+  <g>
+    <rect x="36" y="86" width="160" height="118" rx="14" fill="#0e1b2e" stroke="#22d3ee" stroke-width="1.5"/>
+    <circle cx="116" cy="120" r="16" fill="#22d3ee" opacity="0.15"/>
+    <path d="M110 114 h12 v8 a6 6 0 0 1 -12 0 z M113 122 v6 h6 v-6" fill="none" stroke="#22d3ee" stroke-width="2"/>
+    <text x="116" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600">手机收音</text>
+    <text x="116" y="176" text-anchor="middle" fill="#7dd3fc" font-size="11">Safari 麦克风</text>
+    <text x="116" y="192" text-anchor="middle" fill="#7dd3fc" font-size="11">16kHz PCM 推流</text>
+  </g>
+  <!-- 2 VAD 分段 -->
+  <g>
+    <rect x="208" y="86" width="160" height="118" rx="14" fill="#0e1b2e" stroke="#a78bfa" stroke-width="1.5"/>
+    <circle cx="288" cy="120" r="16" fill="#a78bfa" opacity="0.15"/>
+    <path d="M280 120 h16 M288 112 v16" stroke="#a78bfa" stroke-width="2"/>
+    <text x="288" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600">VAD 收句分段</text>
+    <text x="288" y="176" text-anchor="middle" fill="#c4b5fd" font-size="11">静音切除</text>
+    <text x="288" y="192" text-anchor="middle" fill="#c4b5fd" font-size="11">按停顿成句</text>
+  </g>
+  <!-- 3 英文识别 -->
+  <g>
+    <rect x="380" y="86" width="160" height="118" rx="14" fill="#0e1b2e" stroke="#60a5fa" stroke-width="1.5"/>
+    <circle cx="460" cy="120" r="16" fill="#60a5fa" opacity="0.15"/>
+    <path d="M452 120 h16 M460 112 a10 10 0 1 0 0.1 0" fill="none" stroke="#60a5fa" stroke-width="2"/>
+    <text x="460" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600">英文识别</text>
+    <text x="460" y="176" text-anchor="middle" fill="#93c5fd" font-size="11">Whisper base</text>
+    <text x="460" y="192" text-anchor="middle" fill="#93c5fd" font-size="11">本地 int8 推理</text>
+  </g>
+  <!-- 4 英译中 -->
+  <g>
+    <rect x="552" y="86" width="160" height="118" rx="14" fill="#0e1b2e" stroke="#2dd4bf" stroke-width="1.5"/>
+    <circle cx="632" cy="120" r="16" fill="#2dd4bf" opacity="0.15"/>
+    <path d="M624 120 h16 M632 112 v16" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="632" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600">英译中</text>
+    <text x="632" y="176" text-anchor="middle" fill="#5eead4" font-size="11">Helsinki-NLP</text>
+    <text x="632" y="192" text-anchor="middle" fill="#5eead4" font-size="11">opus-mt-en-zh</text>
+  </g>
+  <!-- 5 大字字幕 -->
+  <g>
+    <rect x="724" y="86" width="160" height="118" rx="14" fill="#0e1b2e" stroke="#fbbf24" stroke-width="1.5"/>
+    <circle cx="804" cy="120" r="16" fill="#fbbf24" opacity="0.15"/>
+    <path d="M796 120 h16 M804 112 v16" stroke="#fbbf24" stroke-width="2"/>
+    <text x="804" y="156" text-anchor="middle" fill="#e5e7eb" font-size="15" font-weight="600">原位大字字幕</text>
+    <text x="804" y="176" text-anchor="middle" fill="#fcd34d" font-size="11">中文大字 + 英文对照</text>
+    <text x="804" y="192" text-anchor="middle" fill="#fcd34d" font-size="11">专注模式 / 字号调节</text>
+  </g>
+
+  <!-- arrows -->
+  <line x1="196" y1="145" x2="206" y2="145" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="368" y1="145" x2="378" y2="145" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="540" y1="145" x2="550" y2="145" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="712" y1="145" x2="722" y2="145" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- bottom note -->
+  <rect x="36" y="234" width="848" height="64" rx="12" fill="#0e1b2e" stroke="#1e293b" stroke-width="1"/>
+  <text x="56" y="262" fill="#cbd5e1" font-size="13" font-weight="600">传输与部署</text>
+  <text x="56" y="284" fill="#94a3b8" font-size="12">通过 /ws/captions WebSocket 实时推送 · 网站公开免登录 · 按前台亮屏使用设计 · CPU int8 推理无需联网</text>
+</svg>

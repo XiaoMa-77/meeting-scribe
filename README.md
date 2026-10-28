@@ -6,6 +6,39 @@
 
 部署、使用与验收见 [部署说明](deploy/README.md)。网页入口为 `scribe-web`，依赖扩展为 `[web]`，真实推理还需 `[asr,mt]`。原有命令行功能保留。
 
+### 界面效果
+
+下图分别为手机端与桌面端的实时字幕界面（字幕内容为演示用示例，用于展示界面效果）。
+
+<figure>
+  <img src="docs/images/live-caption-iphone.png" alt="手机端实时双语字幕界面">
+  <figcaption><strong>图 1 · 手机端实时字幕</strong>：讲座进行中，中文大字固定在字幕舞台原位更新，下方附英文原文；底部为录音状态、音量条与字号／双语切换控件。</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/images/live-caption-desktop.png" alt="桌面端实时双语字幕界面">
+  <figcaption><strong>图 2 · 桌面端宽屏效果</strong>：同一实时字幕页面在桌面浏览器下的布局，内容居中、控件对称，便于在电脑上旁听或演示。</figcaption>
+</figure>
+
+### 实时字幕数据流
+
+<figure>
+  <img src="docs/images/live-caption-flow.svg" alt="实时字幕端到端数据流">
+  <figcaption><strong>图 3 · 实时字幕端到端数据流</strong>：手机收音后经 <code>/ws/captions</code> WebSocket 推送至服务器，依次完成 VAD 收句、Whisper 英文识别、MarianMT 英译中，再原位回推中文字幕；全程本地推理，无需联网。</figcaption>
+</figure>
+
+### 设置与历史记录
+
+<figure>
+  <img src="docs/images/settings-panel-iphone.png" alt="设置面板">
+  <figcaption><strong>图 4 · 设置面板</strong>：可调节中文字幕大小、开关粒子与动态光效、填写讲座术语提示以提升识别准确率；底部列明所用开源模型与许可。</figcaption>
+</figure>
+
+<figure>
+  <img src="docs/images/history-panel-iphone.png" alt="历史记录面板">
+  <figcaption><strong>图 5 · 历史记录面板</strong>：本场已识别的句子以中英对照形式保留，可回看、导出为 Markdown 或清空。</figcaption>
+</figure>
+
 ### 模型引用
 
 当前服务器的英文识别使用 **Whisper base**（OpenAI，MIT License）；英译中使用 **Helsinki-NLP/opus-mt-en-zh（MarianMT）**（Helsinki-NLP，Apache License 2.0）。两者在服务器本地推理。原始来源、转换权重与许可说明见 [模型引用与开源声明](THIRD_PARTY_MODELS.md) 和 [NOTICE](NOTICE)。页面设置中也提供模型来源链接。
@@ -16,7 +49,10 @@
 
 给研究生与工程师的本地语音流水线：**讲座/组会录音 → 转写 + 说话人分离 + 行动项纪要**，外加 **中英同声传译**（批量与实时麦克风两种模式）。设计取向是"本地优先"——CPU int8 推理、说话人分离不依赖 pyannote/HF token、LLM 只是可选增强，在无网环境核心功能照常工作。
 
-[原项目架构图](https://github.com/XiaoMa-77/meeting-scribe/blob/main/docs/pipeline.png)
+<figure>
+  <img src="docs/pipeline.png" alt="项目整体架构图">
+  <figcaption><strong>图 6 · 项目整体架构</strong>：本地语音流水线分为两条主线——录音转写 → 说话人分离 → 规则化纪要的主链路，以及中英双向同声传译（批量文件与实时麦克风两种模式）；各阶段均标注关键技术与本地化实现。</figcaption>
+</figure>
 
 ## 快速开始
 
@@ -38,7 +74,7 @@ scribe interpret --live --direction zh2en          # 实时；--speak 朗读译�
 
 ## 真实运行证据（Windows SAPI 双声音合成会议）
 
-用系统自带的两 个 TTS 声音（Zira / Huihui）构造了一段 65 秒双人英文会议与一段中文组会录音，端到端实测：
+用系统自带的两个 TTS 声音（Zira / Huihui）构造了一段 65 秒双人英文会议与一段中文组会录音，端到端实测：
 
 | 场景 | 结果 |
 |---|---|
