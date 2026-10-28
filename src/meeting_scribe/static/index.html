@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080f1d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="大字实时双语字幕，让每一句讲座都清晰可见。">
+  <title>听见 · 实时字幕</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/style.css?v=stage-1">
+  <script type="module" src="/static/app.js?v=stage-1"></script>
+</head>
+<body>
+  <canvas id="particle-field" aria-hidden="true"></canvas>
+  <div class="ambient ambient-cyan" aria-hidden="true"></div><div class="ambient ambient-violet" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="听见首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>听见<small>LIVE TRANSLATE</small></span></a>
+      <div class="header-actions"><span id="server-state" class="server-pill"><span class="dot"></span><span id="server-label">连接中</span></span><button id="open-settings" class="icon-button" type="button" aria-label="打开设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></button></div>
+    </header>
+    <main class="main-stage">
+      <div class="intro-row"><h1>让每一句，清晰可见。</h1><span class="language-pill">EN <span aria-hidden="true">→</span> 中文</span></div>
+      <section id="caption-stage" class="caption-card" aria-label="实时双语字幕">
+        <div class="stage-glow" aria-hidden="true"></div>
+        <div class="caption-header"><span class="stage-label"><span class="live-dot"></span><span id="stage-state">准备聆听</span></span><button id="focus-mode" class="focus-button" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg><span>专注模式</span></button></div>
+        <div id="stage-content" class="stage-content">
+          <div id="empty-state" class="empty-state"><div class="voice-orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><h2>听世界的声音，<br><span>看懂每一句。</span></h2><p>点击「开始听讲」<br>双语字幕会一直在这里更新。</p></div>
+          <article id="current-caption" class="current-caption" hidden><div class="caption-kicker"><span id="caption-time">00:00</span><span>当前字幕</span></div><p id="current-zh" class="caption-zh" aria-live="polite" aria-atomic="true"></p><p id="current-en" class="caption-en" lang="en"></p></article>
+        </div>
+        <div class="caption-footer"><span id="caption-count">等待第一句话</span><button id="open-history" class="history-button" type="button">历史记录 <span id="history-count">0</span><span aria-hidden="true">↗</span></button></div>
+      </section>
+      <p id="notice" class="notice" role="status">保持页面在前台，字幕会在原位自动更新。</p>
+    </main>
+    <footer class="control-deck">
+      <div class="control-status"><div class="live-info"><span id="record-dot" class="record-dot"></span><strong id="session-status">等待开始</strong><span id="timer">00:00</span></div><div id="meter" class="meter" aria-label="麦克风音量"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="control-actions"><div class="reading-tools"><button id="font-size" type="button" class="tool-button" aria-label="放大字幕字号">A<span>＋</span></button><button id="toggle-english" type="button" class="tool-button" aria-pressed="true" aria-label="显示英文原文">双语</button></div><button id="start-stop" class="primary-button" type="button" disabled><span id="button-symbol" aria-hidden="true">●</span><span id="button-label">检查服务…</span><span class="button-arrow" aria-hidden="true">↗</span></button></div>
+    </footer>
+  </div>
+  <dialog id="history-dialog" class="sheet" aria-labelledby="history-title"><div class="sheet-heading"><div><span class="eyebrow">YOUR TRANSCRIPT</span><h2 id="history-title">听讲记录</h2></div><button class="icon-button" type="button" data-close="history-dialog" aria-label="回到实时字幕">✕</button></div><p class="sheet-description">最新字幕始终在主画面，过去的内容在这里回看。</p><div id="history-list" class="history-list"></div><div class="sheet-actions"><button id="export" type="button" class="secondary-button" disabled>导出双语记录 ↗</button><button id="clear" type="button" class="quiet-button" disabled>清空记录</button></div></dialog>
+  <dialog id="settings-dialog" class="sheet settings-sheet" aria-labelledby="settings-title"><div class="sheet-heading"><div><span class="eyebrow">MAKE IT YOURS</span><h2 id="settings-title">舒适地听，清晰地看。</h2></div><button class="icon-button" type="button" data-close="settings-dialog" aria-label="关闭设置">✕</button></div><div class="setting-group"><label for="font-scale">中文字幕大小 <output id="font-value" for="font-scale">36px</output></label><input id="font-scale" type="range" min="28" max="52" step="2" value="36"><p class="field-hint">字号会记在这台设备上，也可以用底部 A＋快速放大。</p></div><div class="setting-group switch-setting"><label for="effects-toggle">粒子与动态光效<span>声音越清晰，画面越有呼吸感</span></label><input id="effects-toggle" type="checkbox" role="switch" checked></div><div id="setup" class="setting-group"><label for="terms">讲座术语提示 <span class="optional">可选</span></label><textarea id="terms" rows="3" maxlength="1000" placeholder="例如：Transformer, attention, neural networks"></textarea><p class="field-hint">输入英文术语或人名，帮助识别更准确。</p></div><section class="model-credits" aria-label="模型与开源声明"><h3>模型与开源声明</h3><p>语音识别 · <a href="https://github.com/openai/whisper" target="_blank" rel="noopener noreferrer">Whisper base</a><span>OpenAI · MIT License</span></p><p>英文翻译 · <a href="https://huggingface.co/Helsinki-NLP/opus-mt-en-zh" target="_blank" rel="noopener noreferrer">Helsinki-NLP/opus-mt-en-zh（MarianMT）</a><span>Helsinki-NLP · Apache License 2.0</span></p></section><p class="settings-note">请使用 Safari，并保持屏幕亮起。音频中断时会在页面提示。</p></dialog>
+</body>
+</html>

@@ -1,0 +1,18 @@
+meeting-scribe
+
+This application uses the following third-party models:
+
+Whisper base
+Copyright (c) 2022 OpenAI
+Licensed under the MIT License.
+https://github.com/openai/whisper
+https://github.com/openai/whisper/blob/main/LICENSE
+
+Helsinki-NLP/opus-mt-en-zh (MarianMT)
+Provided by Helsinki-NLP; model card declares Apache License 2.0.
+https://huggingface.co/Helsinki-NLP/opus-mt-en-zh
+https://www.apache.org/licenses/LICENSE-2.0
+
+Original model authors retain their respective rights. Model weights are not
+included in this source repository. See THIRD_PARTY_MODELS.md for attribution
+and deployment details.

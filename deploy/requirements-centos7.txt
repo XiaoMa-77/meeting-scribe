@@ -1,0 +1,18 @@
+# Compatible manylinux2014 wheels; app runtime does not install PyTorch.
+numpy==1.26.4
+ctranslate2==4.6.0
+faster-whisper==1.2.1
+onnxruntime==1.16.3
+tokenizers==0.21.2
+av==12.3.0
+sentencepiece==0.2.0
+fastapi==0.115.12
+starlette==0.46.2
+uvicorn==0.34.2
+websockets==15.0.1
+httpx==0.28.1
+zhconv==1.4.3
+certbot==5.4.0
+acme==5.4.0
+pyOpenSSL==25.0.0
+cryptography==44.0.3

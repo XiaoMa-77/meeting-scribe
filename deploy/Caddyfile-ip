@@ -1,0 +1,17 @@
+{
+    admin 127.0.0.1:12019
+    auto_https disable_redirects
+    default_sni 8.141.89.147
+}
+
+https://8.141.89.147 {
+    tls {
+        issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+            profile shortlived
+            disable_http_challenge
+        }
+    }
+    encode gzip
+    reverse_proxy 127.0.0.1:18080
+}
