@@ -1,107 +1,156 @@
-# meeting-scribe · 录音到纪要，再到中英同传
+<div align="center">
 
-## iPhone 现场讲座实时字幕（新增）
+# 听见 · Meeting Scribe
 
-手机 Safari 持续收音，服务器识别英文并返回中文字幕。最新一句固定在字幕舞台原位更新，不再向下堆叠；中文默认大字显示，支持字号调整、专注模式、历史回看与导出，以及可关闭的粒子和音量光效。网站公开使用，无需登录；当前版本按前台亮屏使用设计。
+**让英文讲座变成可读的中文字幕，让会议录音变成可用的纪要。**
 
-部署、使用与验收见 [部署说明](deploy/README.md)。网页入口为 `scribe-web`，依赖扩展为 `[web]`，真实推理还需 `[asr,mt]`。原有命令行功能保留。
-
-### 界面效果
-
-下图分别为手机端与桌面端的实时字幕界面（字幕内容为演示用示例，用于展示界面效果）。
-
-<figure>
-  <img src="docs/images/live-caption-iphone.png" alt="手机端实时双语字幕界面">
-  <figcaption><strong>图 1 · 手机端实时字幕</strong>：讲座进行中，中文大字固定在字幕舞台原位更新，下方附英文原文；底部为录音状态、音量条与字号／双语切换控件。</figcaption>
-</figure>
-
-<figure>
-  <img src="docs/images/live-caption-desktop.png" alt="桌面端实时双语字幕界面">
-  <figcaption><strong>图 2 · 桌面端宽屏效果</strong>：同一实时字幕页面在桌面浏览器下的布局，内容居中、控件对称，便于在电脑上旁听或演示。</figcaption>
-</figure>
-
-### 实时字幕数据流
-
-<figure>
-  <img src="docs/images/live-caption-flow.svg" alt="实时字幕端到端数据流">
-  <figcaption><strong>图 3 · 实时字幕端到端数据流</strong>：手机收音后经 <code>/ws/captions</code> WebSocket 推送至服务器，依次完成 VAD 收句、Whisper 英文识别、MarianMT 英译中，再原位回推中文字幕；全程本地推理，无需联网。</figcaption>
-</figure>
-
-### 设置与历史记录
-
-<figure>
-  <img src="docs/images/settings-panel-iphone.png" alt="设置面板">
-  <figcaption><strong>图 4 · 设置面板</strong>：可调节中文字幕大小、开关粒子与动态光效、填写讲座术语提示以提升识别准确率；底部列明所用开源模型与许可。</figcaption>
-</figure>
-
-<figure>
-  <img src="docs/images/history-panel-iphone.png" alt="历史记录面板">
-  <figcaption><strong>图 5 · 历史记录面板</strong>：本场已识别的句子以中英对照形式保留，可回看、导出为 Markdown 或清空。</figcaption>
-</figure>
-
-### 模型引用
-
-当前服务器的英文识别使用 **Whisper base**（OpenAI，MIT License）；英译中使用 **Helsinki-NLP/opus-mt-en-zh（MarianMT）**（Helsinki-NLP，Apache License 2.0）。两者在服务器本地推理。原始来源、转换权重与许可说明见 [模型引用与开源声明](THIRD_PARTY_MODELS.md) 和 [NOTICE](NOTICE)。页面设置中也提供模型来源链接。
+自托管实时双语字幕 · 本地语音识别与翻译 · 录音转写与行动项提取
 
 [![Tests](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 
-给研究生与工程师的本地语音流水线：**讲座/组会录音 → 转写 + 说话人分离 + 行动项纪要**，外加 **中英同声传译**（批量与实时麦克风两种模式）。设计取向是"本地优先"——CPU int8 推理、说话人分离不依赖 pyannote/HF token、LLM 只是可选增强，在无网环境核心功能照常工作。
+[在线体验](https://8.141.89.147/) · [快速开始](#快速开始) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
 
-<figure>
-  <img src="docs/pipeline.png" alt="项目整体架构图">
-  <figcaption><strong>图 6 · 项目整体架构</strong>：本地语音流水线分为两条主线——录音转写 → 说话人分离 → 规则化纪要的主链路，以及中英双向同声传译（批量文件与实时麦克风两种模式）；各阶段均标注关键技术与本地化实现。</figcaption>
-</figure>
+</div>
+
+## 项目简介
+
+Meeting Scribe 面向英语讲座、学术报告和日常组会，提供网页实时字幕与命令行音频处理两种入口。
+
+打开网页即可用手机或电脑麦克风收音：英文先以可修订预览显示，中文按句更新，历史记录可导出。处理已有录音时，可生成转写、说话人标签、会议要点和行动项，也可输出中英双语对照文本。
+
+默认使用服务器本地的 Whisper 和 MarianMT 推理。模型下载完成后，本地处理无需调用外部语音或翻译 API；网页收音通过 HTTPS/WSS 传输至自建服务器。
+
+## 界面预览
+
+<p align="center">
+  <img src="docs/images/live-caption-iphone.png" alt="手机端：大字中文字幕与英文对照" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/images/live-caption-desktop.png" alt="桌面端：居中的双语字幕与收音控制" width="620">
+</p>
+
+*手机与桌面布局示意；截图中的字幕为演示文本。*
+
+<details>
+<summary>查看设置与历史记录</summary>
+
+<p align="center">
+  <img src="docs/images/settings-panel-iphone.png" alt="设置：字号、动态效果与识别术语提示" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/images/history-panel-iphone.png" alt="历史记录：双语回看与 Markdown 导出" width="280">
+</p>
+
+</details>
+
+## 核心功能
+
+| 功能 | 使用方式 |
+| --- | --- |
+| 现场英语 → 中文字幕 | 浏览器持续收音，英文预览、中文按句提交；支持 iPhone Safari |
+| 舒适阅读 | 固定字幕舞台、36px 默认中文、字号调节、专注模式与可关闭的动态效果 |
+| 双语记录 | 历史面板回看、Markdown 导出；预览内容不重复写入记录 |
+| 录音 → 会议纪要 | 转写、轻量说话人分离、抽取式要点、行动项与截止日期 |
+| 中英双向翻译 | 命令行支持音频文件和麦克风输入，可选译文朗读 |
+| 本地部署 | CPU int8 推理；支持 Docker Compose 和低内存 Linux 原生部署 |
+
+### 实时反馈与完整句子
+
+音频传输、识别预览和译文定稿分别处理：
+
+1. 浏览器以 100 ms 音频包持续上传，服务器保留当前语音上下文。
+2. 连续讲话时约每 4 秒生成一次英文识别预览；同一段预览原位修订。
+3. 已有后文支持的完整句子可以先翻译；末句结合标点与约 1.2 秒停顿确认。短暂停顿和音频窗口上限不会直接成为翻译边界。
+4. 未完成的内容继续接收后文，主画面保留上一句中文。结束听讲时处理尾句，未完句在记录中注明。
+
+识别音频窗口最多 24 秒；缺少标点且持续过长的文本有长度上限，以控制缓存。实际字幕延迟包含等待后文、上传、排队和模型推理时间，4 秒是预览调度间隔。自动断句仍受录音质量与识别结果影响。
 
 ## 快速开始
 
-```bash
-pip install -e ".[asr,mt]"        # 转写 + 离线翻译；zhconv 可选（中文繁转简）
+需要 **Python 3.10+**。首次启动会下载模型，请预留网络与磁盘空间。
 
-# 会议纪要：转写 + 说话人分离 + 行动项（默认 2 人，--speakers -1 自动估计）
+```bash
+git clone https://github.com/XiaoMa-77/meeting-scribe.git
+cd meeting-scribe
+python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell：.\.venv\Scripts\Activate.ps1
+```
+
+### 启动网页字幕
+
+```bash
+python -m pip install -e ".[web,asr,mt]" sacremoses zhconv
+scribe-web
+```
+
+电脑浏览器打开 **http://localhost:8000**，等待“服务已就绪”，点击“开始听讲”并允许麦克风访问。可在设置中填写英文人名和专业术语，辅助识别。
+
+手机访问需要浏览器信任的 **HTTPS**。域名、IP 证书、反向代理、Docker 和原生 systemd 部署见 [部署说明](deploy/README.md)。在线体验服务公开免登录，目前同时处理一场讲座；忙碌时页面会提示。
+
+### 处理录音与生成纪要
+
+```bash
+python -m pip install -e ".[asr,mt]"
+
+# 双人会议：转写、说话人标签、要点与行动项
 scribe minutes meeting.wav --speakers 2 -o out/
 
-# 讲堂录音（单人）：--speakers 0 关闭分离
+# 单人中文讲座：关闭说话人分离
 scribe minutes lecture.wav --speakers 0 --language zh --title "组会纪要" -o out/
 
-# 中英同传（文件批量 / 麦克风实时）
+# 英文录音 → 中英对照文本
 scribe interpret keynote_en.wav --direction en2zh -o interp.md
-scribe interpret --live --direction zh2en          # 实时；--speak 朗读译文
+
+# 桌面麦克风实时中译英；额外安装 [live]，--speak 可朗读译文
+python -m pip install -e ".[live]"
+scribe interpret --live --direction zh2en
 ```
 
-模型下载默认走 `HF_ENDPOINT=https://hf-mirror.com`（可在环境变量覆盖回官方源）。
+`--speakers -1` 可按距离阈值估计说话人数。模型默认通过 `HF_ENDPOINT=https://hf-mirror.com` 下载，可用同名环境变量切换。命令行可通过 `~/.meeting-scribe/config.json` 配置 OpenAI 兼容翻译端点；配置字段见 [翻译实现](src/meeting_scribe/translate.py)。
 
-## 真实运行证据（Windows SAPI 双声音合成会议）
+## 工作原理
 
-用系统自带的两个 TTS 声音（Zira / Huihui）构造了一段 65 秒双人英文会议与一段中文组会录音，端到端实测：
+![实时字幕数据流：收音、上下文识别、整句缓冲、翻译与显示](docs/images/live-caption-flow.svg)
 
-| 场景 | 结果 |
-|---|---|
-| 双人英文会议（Zira+Huihui 交替 4 轮） | 说话人正确分为 2 组且与真实轮次完全对应；行动项 4 条（含 "by Friday"、"by Wednesday" 截止） |
-| 中文组会（Huihui，small 模型） | "视觉模型的精度已经达到92%" 等整句转写基本无误；行动项 2 条，截止日期"下周/明天"正确提取 |
-| EN→ZH 同传（文件模式） | whisper 转写 → MarianMT 整句翻译，双语对照输出 |
-| ZH→EN 同传（文件模式） | whisper `task=translate` 语音直出英文，纯离线，另跑一次中文转写保留原文 |
+| 模块 | 职责 |
+| --- | --- |
+| [`streaming.py`](src/meeting_scribe/streaming.py) | PCM 校验、语音活动检测、有界音频窗口和可修订快照 |
+| [`sentences.py`](src/meeting_scribe/sentences.py) | 整句缓冲、缩写保护、跨窗口接句与尾句处理 |
+| [`web.py`](src/meeting_scribe/web.py) | WebSocket 协议、模型调度、实时预览与译文推送 |
+| [`transcribe.py`](src/meeting_scribe/transcribe.py) | faster-whisper 转写，CPU int8 / GPU 推理 |
+| [`translate.py`](src/meeting_scribe/translate.py) / [`compact.py`](src/meeting_scribe/compact.py) | MarianMT、可选 LLM 翻译、低内存 CTranslate2 后端 |
+| [`diarize.py`](src/meeting_scribe/diarize.py) / [`summarize.py`](src/meeting_scribe/summarize.py) | MFCC 聚类说话人标签、规则式纪要与行动项 |
 
-已如实记录的局限（详见 `CHANGELOG`）：whisper `base` 对该 TTS 中文识别误差明显，`small` 基本正确但仍有同音字错误（"基线"→"机械"）；Marian `opus-mt` 是 2018 年模型，术语直译明显（"transformer"→"变压器"），生产质量建议配置 LLM 端点（`--prefer llm`）。另有一个值得记录的工程坑：**22.05kHz→16kHz 若用线性插值重采样，高频混叠会彻底毁掉 whisper 的中文识别**（英文却基本幸存），本项目用 FFT 低通抗混叠重采样解决。
+录音处理流程见 [整体架构图](docs/pipeline.png)。
 
-## 架构与设计决策
+## 使用说明
 
-- **转写**（`transcribe.py`）：faster-whisper int8；WAV 由自研 `wave` 读取器解码（绕开 faster-whisper 的 PyAV 解码器与新版 `av` 的兼容问题，并统一重采样路径）；中文输出可选繁转简。
-- **说话人分离**（`diarize.py`）：纯 numpy——MFCC（自实现 mel 滤波组 + DCT）均值方差声纹 + 余弦距离凝聚聚类 + 时间重叠归属。定位 2-4 人会议/讲座，重叠说话不适用；`--speakers -1` 按距离阈值自动估人数。
-- **纪要规则引擎**（`summarize.py`）：话题切分（>45s 停顿，或 >10s 后的关键词漂移——相邻发言天然少共词，故漂移永不单独切分）；抽取式要点（词频 + 位置先验）；行动项双语模式匹配 + 截止日期提取（中文日期匹配不能带英文词边界 lookbehind，"在本周五之前"里"在"是 `\w`）。
-- **同传**（`interpret.py` / `translate.py`）：文件模式 VAD 分块后**整句缓冲再翻译**（whisper 按停顿切段，半句直译质量塌方）；ZH→EN 用 whisper `task=translate` 从语音直出英文（离线零依赖），EN→ZH 用 MarianMT 或 LLM；实时模式 sounddevice 流 + VAD 收句 + 可选 pyttsx3 朗读。
-- **LLM 可选**：`~/.meeting-scribe/config.json` 配置 OpenAI 兼容端点；不配置时一切功能可用（EN→ZH 依赖 `[mt]` 离线模型）。
+- **前台收音**：手机需保持网页在前台并亮屏。切后台、锁屏或音频中断时会停止并提示重新开始。
+- **数据保留**：网页音频在服务器进程内短暂缓存，不主动写入录音文件。字幕保存在当前页面内存，刷新或关闭前请导出。
+- **模型能力**：默认在线演示使用 Whisper base 与 MarianMT；噪声、远场收音、人名和专业术语会影响结果。术语提示辅助识别，翻译结果仍需按用途核对。
+- **说话人分离**：轻量聚类面向少量说话人的轮流发言，重叠说话不适用。
+- **网络流量**：16 kHz / 16-bit 单声道音频约 115 MB/小时，另有协议开销。
 
-## 测试
+## 开发与验证
 
 ```bash
-pip install -e ".[dev]"
-python -m pytest tests -q        # 33 项，全部离线
+python -m pip install -e ".[dev,web]"
+python -m pytest tests -q
+node --test tests/pcm-worklet.test.cjs
+python -m compileall -q src tests
 ```
 
-测试不下载任何模型：合成双音色伪语音验证 MFCC 聚类正确分组；Fake ASR/翻译后端验证纪要与同传管线；VAD/重采样/说话人归属均有数值断言。CI 在 Ubuntu 与 Windows 的 Python 3.10/3.12 上跑同一套测试 + CLI 冒烟 + compileall。
+默认测试使用可控的识别与翻译后端，无需下载模型，覆盖音频分段、整句缓冲、WebSocket、会话管理及 CLI 管线。CI 在 Ubuntu / Windows、Python 3.10 / 3.12 上运行。浏览器交互检查见 [`tests/browser_check.py`](tests/browser_check.py)，真实模型与部署验收见 [部署说明](deploy/README.md#验收)。
 
-## 许可证
+## 模型与开源许可
 
-[MIT](LICENSE) © 2026 XiaoMa-77
+| 组件 | 来源 | 许可 |
+| --- | --- | --- |
+| Whisper | [OpenAI / whisper](https://github.com/openai/whisper) | MIT |
+| 英译中模型 | [Helsinki-NLP / opus-mt-en-zh](https://huggingface.co/Helsinki-NLP/opus-mt-en-zh) | Apache-2.0 |
+| Meeting Scribe | 本仓库 | [MIT](LICENSE) |
+
+模型原始来源、转换权重与第三方声明见 [THIRD_PARTY_MODELS.md](THIRD_PARTY_MODELS.md) 和 [NOTICE](NOTICE)。版本变化见 [CHANGELOG.md](CHANGELOG.md)。

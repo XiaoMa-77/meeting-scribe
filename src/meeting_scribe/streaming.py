@@ -15,10 +15,12 @@ MAX_PACKET_BYTES = FRAME * 2
 class AudioChunk:
     start: float
     samples: np.ndarray
+    final: bool = True
+    reason: str = "stop"
 
 
 class Segmenter:
-    """Keep short leading context and flush at silence or six seconds.
+    """Preview growing audio every four seconds; end at a longer pause.
 
     Time counts received samples, including silence. Input is fixed 100 ms
     little-endian signed PCM16 packets; the final packet may be shorter.
@@ -33,6 +35,7 @@ class Segmenter:
         self.quiet = 0
         self.voiced = 0
         self.length = 0
+        self.preview_at = RATE * 4
 
     def push(self, raw: bytes) -> list[AudioChunk]:
         if not raw or len(raw) % 2 or len(raw) > MAX_PACKET_BYTES:
@@ -57,16 +60,20 @@ class Segmenter:
             self.length += len(audio)
             self.quiet = 0 if speech else self.quiet + len(audio)
             self.voiced += len(audio) if speech else 0
-        if self.quiet >= int(RATE * 0.7) or self.length >= RATE * 6:
-            chunk = self.flush()
+        if self.quiet >= int(RATE * 1.2) or self.length >= RATE * 24:
+            chunk = self.flush("silence" if self.quiet >= int(RATE * 1.2) else "limit")
             return [chunk] if chunk else []
+        if self.length >= self.preview_at and self.voiced >= RATE * 0.2:
+            self.preview_at = self.length + RATE * 4
+            return [AudioChunk(self.start / RATE, np.concatenate(self.active), False, "preview")]
         return []
 
-    def flush(self) -> AudioChunk | None:
+    def flush(self, reason: str = "stop") -> AudioChunk | None:
         chunk = None
         if self.active and self.voiced >= RATE * 0.2:
-            chunk = AudioChunk(self.start / RATE, np.concatenate(self.active))
+            chunk = AudioChunk(self.start / RATE, np.concatenate(self.active), True, reason)
         self.active = []
         self.lead = []
         self.quiet = self.voiced = self.length = 0
+        self.preview_at = RATE * 4
         return chunk

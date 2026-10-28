@@ -81,11 +81,11 @@ def test_segmenter_does_not_grow_during_long_silence_or_continuous_speech():
         segmenter.push(packet(0))
     assert len(segmenter.lead) == 3
     chunks = []
-    for _ in range(200):
+    for _ in range(1000):
         chunks.extend(segmenter.push(packet()))
-    assert len(chunks) == 3
-    assert all(len(chunk.samples) <= 96000 for chunk in chunks)
-    assert segmenter.length < 96000
+    assert len([chunk for chunk in chunks if chunk.final]) == 4
+    assert all(len(chunk.samples) <= 16000 * 24 for chunk in chunks)
+    assert segmenter.length < 16000 * 24
 
 
 @pytest.mark.parametrize("raw", [b"", b"a", b"a" * 3202])
@@ -101,7 +101,7 @@ def test_segmenter_ignores_brief_click_and_flushes_after_silence():
     for _ in range(4):
         segmenter.push(packet())
     chunks = []
-    for _ in range(8):
+    for _ in range(12):
         chunks.extend(segmenter.push(packet(0)))
     assert len(chunks) == 1
 
@@ -245,3 +245,65 @@ def test_disconnect_does_not_release_inference_lock_while_thread_is_running():
                 assert second.receive_json()["type"] == "stopped"
             timer.join()
     assert engine.maximum == 1
+
+
+def test_preview_is_revised_before_sentence_translation():
+    class RevisingEngine(FakeEngine):
+        def __init__(self):
+            super().__init__()
+            self.translated = []
+
+        def transcribe(self, samples, terms):
+            return ("We use attention because" if len(samples) <= 64000 else
+                    "We use attention because it helps us understand context.")
+
+        def translate(self, text):
+            self.translated.append(text)
+            return "我们使用注意力机制，因为它帮助我们理解上下文。"
+
+    engine = RevisingEngine()
+    with TestClient(create_app(Settings(), engine)) as client:
+        connection, hello = connect(client)
+        with connection as ws:
+            ws.send_json(hello)
+            receive_ready(ws)
+            for _ in range(40):
+                ws.send_bytes(packet())
+            assert ws.receive_json() == {"type": "preview", "text": "We use attention because"}
+            assert engine.translated == []
+            for _ in range(30):
+                ws.send_bytes(packet())
+            ws.send_json({"type": "stop"})
+            messages = []
+            while True:
+                message = ws.receive_json()
+                messages.append(message)
+                if message["type"] == "stopped":
+                    break
+    originals = [m for m in messages if m["type"] == "transcript"]
+    assert len(originals) == 1 and originals[0]["complete"] is True
+    assert engine.translated == ["We use attention because it helps us understand context."]
+
+
+def test_stop_translates_tail_once_and_marks_incomplete():
+    engine = FakeEngine()
+    engine.transcribe = lambda samples, terms: "The remaining unfinished thought"
+    with TestClient(create_app(Settings(), engine)) as client:
+        connection, hello = connect(client)
+        with connection as ws:
+            ws.send_json(hello)
+            receive_ready(ws)
+            for _ in range(4):
+                ws.send_bytes(packet())
+            ws.send_json({"type": "stop"})
+            messages = []
+            while True:
+                message = ws.receive_json()
+                messages.append(message)
+                if message["type"] == "stopped":
+                    break
+    originals = [m for m in messages if m["type"] == "transcript"]
+    assert len(originals) == 1
+    assert originals[0]["text"] == "The remaining unfinished thought"
+    assert originals[0]["complete"] is False
+    assert len([m for m in messages if m["type"] == "translation"]) == 1

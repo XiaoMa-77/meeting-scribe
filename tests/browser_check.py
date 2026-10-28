@@ -80,6 +80,20 @@ with sync_playwright() as playwright:
     routes[-1].send(json.dumps({"type": "translation", "id": 1, "text": "这是一条旧译文", "latency": 2}))
     page.wait_for_timeout(80)
     assert page.locator('#current-zh').inner_text().startswith('第120句')
+    # Revisable English must not replace a completed Chinese subtitle or add
+    # half-sentences to history. Text is rendered as text, never markup.
+    routes[-1].send(json.dumps({"type": "preview", "text": "We are discussing <b>attention</b> and"}))
+    page.locator('#live-preview').wait_for(state='visible')
+    assert '<b>attention</b>' in page.locator('#live-preview').inner_text()
+    assert page.locator('#live-preview b').count() == 0
+    assert page.locator('#current-zh').inner_text().startswith('第120句')
+    assert page.locator('#history-count').inner_text() == '120'
+    assert page.locator('#stage-state').inner_text() == '正在收句'
+    routes[-1].send(json.dumps({"type": "preview", "text": "Attention helps us understand the context. " * 50}))
+    page.wait_for_function("document.getElementById('live-preview').textContent.length > 500")
+    assert page.evaluate('document.documentElement.scrollHeight <= innerHeight + 1')
+    routes[-1].send(json.dumps({"type": "preview", "text": ""}))
+    page.locator('#live-preview').wait_for(state='hidden')
     page.get_by_role('button', name='放大字幕字号', exact=True).click()
     assert page.locator('#current-zh').evaluate('el => parseFloat(getComputedStyle(el).fontSize)') == 42
     page.get_by_role('button', name='显示英文原文', exact=True).click()

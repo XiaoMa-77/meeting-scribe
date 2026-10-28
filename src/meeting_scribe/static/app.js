@@ -3,7 +3,7 @@ import { VoiceField } from './effects.js?v=stage-1';
 const $ = id => document.getElementById(id);
 const state = { phase: 'idle', ready: false, socket: null, context: null, stream: null,
   node: null, source: null, silent: null, wake: null, started: 0, elapsed: 0,
-  timer: null, rows: [], current: null, session: 0, flush: null, stopping: null };
+  timer: null, rows: [], current: null, session: 0, flush: null, stopping: null, preview: '' };
 const historyNodes = new Map();
 const visuals = new VoiceField($('particle-field'));
 const storage = {
@@ -62,7 +62,7 @@ async function checkHealth() {
 
 function updateStageStatus() {
   const pending = state.current && !state.current.translation && !state.current.error;
-  $('stage-state').textContent = pending ? '正在翻译' : state.phase === 'recording'
+  $('stage-state').textContent = pending ? '正在翻译' : state.preview ? '正在收句' : state.phase === 'recording'
     ? '实时字幕' : state.rows.length ? '本场字幕' : '准备聆听';
   $('caption-count').textContent = state.rows.length ? `已记录 ${state.rows.length} 句` : '等待第一句话';
   $('history-count').textContent = String(state.rows.length);
@@ -75,6 +75,7 @@ function revealCurrent(animate = false) {
   $('current-caption').hidden = !row;
   if (row) {
     $('caption-time').textContent = clock(row.start);
+    document.querySelector('.caption-kicker span:last-child').textContent = row.complete ? '当前字幕' : '当前字幕 · 未完句';
     $('current-en').textContent = row.source;
     $('current-zh').textContent = row.translation || row.error || '正在翻译这一句…';
     $('current-zh').className = `caption-zh${row.error ? ' failed' : row.translation ? '' : ' pending'}`;
@@ -111,7 +112,7 @@ function renderHistory() {
     entry.className = 'history-entry';
     const stamp = document.createElement('span');
     stamp.className = 'history-time';
-    stamp.textContent = `场次 ${row.session} · ${clock(row.start)}`;
+    stamp.textContent = `场次 ${row.session} · ${clock(row.start)}${row.complete ? '' : ' · 未完句'}`;
     const chinese = document.createElement('p');
     chinese.className = 'history-zh';
     const english = document.createElement('p');
@@ -127,9 +128,14 @@ function renderHistory() {
 }
 
 function renderMessage(message) {
-  if (message.type === 'transcript') {
+  if (message.type === 'preview') {
+    state.preview = message.text || '';
+    $('live-preview').textContent = state.preview ? `正在收句 · ${state.preview}` : '';
+    $('live-preview').hidden = !state.preview;
+    updateStageStatus();
+  } else if (message.type === 'transcript') {
     const row = { id: message.id, session: state.session, start: message.start,
-      source: message.text, translation: '', error: '' };
+      source: message.text, translation: '', error: '', complete: message.complete !== false };
     state.rows.push(row);
     state.current = row;
     revealCurrent();
@@ -215,6 +221,7 @@ async function start() {
     });
     if (document.visibilityState !== 'visible') throw new Error('请回到页面后重新开始听讲。');
     state.session += 1;
+    renderMessage({ type: 'preview', text: '' });
     state.node = new AudioWorkletNode(state.context, 'lecture-pcm');
     state.source = state.context.createMediaStreamSource(state.stream);
     state.silent = state.context.createGain();
@@ -246,7 +253,7 @@ async function start() {
       }
     };
     phase('recording');
-    notice('正在聆听英文，句子停顿后会显示译文。请保持页面在前台。');
+    notice('英文实时预览，中文整句更新。短暂停顿会继续收句，请保持页面在前台。');
     await acquireWake();
   } catch (error) {
     const messages = { NotAllowedError: '未获得麦克风权限。请在 Safari 网站设置中允许麦克风后重试。',
@@ -262,6 +269,7 @@ async function interrupt(message) {
   state.socket?.close();
   state.socket = null;
   await releaseAudio();
+  renderMessage({ type: 'preview', text: '' });
   for (const row of state.rows) {
     if (!row.translation && !row.error) {
       row.error = '收音中断，本句译文未完成';
@@ -362,7 +370,7 @@ $('clear').addEventListener('click', () => {
 });
 $('export').addEventListener('click', () => {
   const lines = ['# 讲座双语记录', '', ...state.rows.flatMap(row => [
-    `**[场次 ${row.session} · ${clock(row.start)}] EN** ${row.source}`, '',
+    `**[场次 ${row.session} · ${clock(row.start)}] EN${row.complete ? '' : '（未完句）'}** ${row.source}`, '',
     `**中文** ${row.translation || row.error || '译文尚未完成'}`, '',
   ])];
   const blob = new Blob(['\ufeff', lines.join('\n')], { type: 'text/markdown;charset=utf-8' });

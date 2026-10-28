@@ -10,8 +10,8 @@
   <title>听见 · 实时字幕</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/style.css?v=stage-1">
-  <script type="module" src="/static/app.js?v=stage-1"></script>
+  <link rel="stylesheet" href="/static/style.css?v=sentences-1">
+  <script type="module" src="/static/app.js?v=sentences-1"></script>
 </head>
 <body>
   <canvas id="particle-field" aria-hidden="true"></canvas>
@@ -30,6 +30,7 @@
           <div id="empty-state" class="empty-state"><div class="voice-orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><h2>听世界的声音，<br><span>看懂每一句。</span></h2><p>点击「开始听讲」<br>双语字幕会一直在这里更新。</p></div>
           <article id="current-caption" class="current-caption" hidden><div class="caption-kicker"><span id="caption-time">00:00</span><span>当前字幕</span></div><p id="current-zh" class="caption-zh" aria-live="polite" aria-atomic="true"></p><p id="current-en" class="caption-en" lang="en"></p></article>
         </div>
+        <p id="live-preview" class="live-preview" lang="en" hidden></p>
         <div class="caption-footer"><span id="caption-count">等待第一句话</span><button id="open-history" class="history-button" type="button">历史记录 <span id="history-count">0</span><span aria-hidden="true">↗</span></button></div>
       </section>
       <p id="notice" class="notice" role="status">保持页面在前台，字幕会在原位自动更新。</p>

@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .streaming import AudioChunk, Segmenter
+from .sentences import SentenceBuffer
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).with_name("static")
@@ -199,36 +200,65 @@ def create_app(settings: Settings | None = None, engine=None) -> FastAPI:
 
             async def process():
                 index = 0
+                buffer = SentenceBuffer()
+                last_preview = ""
+
+                async def preview(text):
+                    nonlocal last_preview
+                    if text != last_preview:
+                        await send({"type": "preview", "text": text})
+                        last_preview = text
+
+                async def emit(sentence, started):
+                    nonlocal index
+                    index += 1
+                    await send({"type": "transcript", "id": index,
+                                "start": sentence.start, "text": sentence.text,
+                                "complete": sentence.complete})
+                    try:
+                        translated = await inference(engine.translate, sentence.text)
+                    except Exception:
+                        LOG.exception("Translation failed")
+                        await send({"type": "translation", "id": index,
+                                    "text": "", "error": "本句翻译失败，英文已保留"})
+                        return
+                    await send({"type": "translation", "id": index,
+                                "text": translated,
+                                "latency": round(time.monotonic() - started, 1)})
+
                 while True:
                     chunk = await queue.get()
                     try:
                         if chunk is None:
+                            async with processing_lock:
+                                tail = buffer.flush()
+                                if tail:
+                                    await emit(tail, time.monotonic())
+                            await preview("")
                             return
+                        # Snapshots contain all audio since the same utterance
+                        # began. A newer queued snapshot supersedes a preview.
+                        if not chunk.final and not queue.empty():
+                            continue
                         started = time.monotonic()
                         async with processing_lock:
                             text = await inference(
                                 engine.transcribe, chunk.samples, terms,
                             )
-                            if not text:
+                            if not text and not chunk.final:
                                 continue
-                            index += 1
-                            await send({"type": "transcript", "id": index,
-                                        "start": chunk.start, "text": text})
-                            try:
-                                translated = await inference(engine.translate, text)
-                            except Exception:
-                                LOG.exception("Translation failed")
-                                await send({"type": "translation", "id": index,
-                                            "text": "", "error": "本句翻译失败，英文已保留"})
-                                continue
-                            await send({"type": "translation", "id": index,
-                                        "text": translated,
-                                        "latency": round(time.monotonic() - started, 1)})
+                            sentences = buffer.update(text, chunk.start,
+                                                      final=chunk.final, reason=chunk.reason)
+                            await preview(buffer.preview)
+                            for sentence in sentences:
+                                await emit(sentence, started)
                     finally:
                         queue.task_done()
 
             async def put_chunk(chunk):
                 if queue.full():
+                    if not chunk.final:
+                        return True
                     await reject("服务器处理速度跟不上收音，请降低模型大小后重试", 1013)
                     return False
                 queue.put_nowait(chunk)

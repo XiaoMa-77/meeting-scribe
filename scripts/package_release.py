@@ -11,7 +11,7 @@ files = [root / name for name in (
     "compose.yaml", ".env.example", ".dockerignore", ".gitignore", ".upstream-revision",
     "THIRD_PARTY_MODELS.md", "NOTICE",
 )]
-for directory in ("src", "deploy", "tests", "scripts", ".github"):
+for directory in ("src", "deploy", "tests", "scripts", "docs", ".github"):
     files.extend(path for path in (root / directory).rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts
                  and not any(part.endswith(".egg-info") for part in path.parts))
