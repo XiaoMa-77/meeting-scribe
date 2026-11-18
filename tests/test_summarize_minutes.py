@@ -146,3 +146,54 @@ class TestPipeline:
         assert "# 同声传译记录（中文 → EN）" in markdown
         assert "[01:05]" in markdown
         assert "We will release" in markdown
+
+    def test_lecture_mode_skips_diarization_and_defaults_speaker(self):
+        from meeting_scribe.minutes import lecture_mode
+        # Real ASR output has no speaker key; silence gives zero VAD regions
+        # and n_speakers=0 also disables clustering.
+        unlabeled = [{"start": u["start"], "end": u["end"], "text": u["text"]}
+                     for u in DIALOGUE]
+        result = lecture_mode(np.zeros(16000, np.float32),
+                              FakeTranscriber(unlabeled), language="zh")
+        assert result.diarization == {}
+        assert all(u["speaker"] == "SPK1" for u in result.utterances)
+        assert "## 讨论脉络" in result.minutes_md
+
+    def test_generate_minutes_with_empty_transcript(self, tmp_path):
+        from meeting_scribe.minutes import generate_minutes
+
+        class EmptyTranscriber(FakeTranscriber):
+            def transcribe(self, source, *, language=None, task="transcribe"):
+                self.calls.append((language, task))
+                return [], {"language": "en", "duration": 0.0, "model": "fake",
+                            "task": task}
+
+        result = generate_minutes(np.zeros(16000, np.float32), EmptyTranscriber([]),
+                                  n_speakers=2)
+        assert result.utterances == []
+        assert result.diarization == {}
+        assert "未检测到明确行动项" in result.minutes_md
+        assert result.transcript_md.startswith("# 转写记录")
+        assert all(p.is_file() for p in result.save(tmp_path / "empty"))
+
+    def test_interpret_file_translation_failure_marks_unavailable(self, monkeypatch):
+        from meeting_scribe import interpret as interpret_module
+
+        english = [{"start": 0.1, "end": 1.0, "text": "We will launch the model."}]
+        monkeypatch.setattr("meeting_scribe.audio.read_wav",
+                            lambda path: (16000, np.zeros(16000, np.float32)))
+        monkeypatch.setattr(interpret_module, "energy_vad",
+                            lambda samples, rate, **kwargs: [(0.0, 1.0)])
+
+        class BrokenInterpreter:
+            prefer = "auto"
+
+            def translate_text(self, text, target, source=None):
+                raise RuntimeError("translation backend down")
+
+        results = interpret_module.interpret_file(
+            "x.wav", "en2zh", FakeTranscriber(english), BrokenInterpreter())
+        assert len(results) == 1
+        assert results[0]["translation"] == ""
+        assert results[0]["backend"] == "unavailable"
+        assert results[0]["text"] == "We will launch the model."

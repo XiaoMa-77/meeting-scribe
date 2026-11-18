@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 
-[在线体验](https://8.141.89.147/) · [快速开始](#快速开始) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
+[在线体验](https://8.141.89.147/) · [快速开始](#快速开始) · [设计文档](DESIGN.md) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
 
 </div>
 
@@ -124,7 +124,7 @@ scribe interpret --live --direction zh2en
 | [`translate.py`](src/meeting_scribe/translate.py) / [`compact.py`](src/meeting_scribe/compact.py) | MarianMT、可选 LLM 翻译、低内存 CTranslate2 后端 |
 | [`diarize.py`](src/meeting_scribe/diarize.py) / [`summarize.py`](src/meeting_scribe/summarize.py) | MFCC 聚类说话人标签、规则式纪要与行动项 |
 
-录音处理流程见 [整体架构图](docs/pipeline.png)。
+录音处理流程见 [整体架构图](docs/pipeline.png)；背景、接口契约、数据流与边界异常场景见 [DESIGN.md](DESIGN.md)。
 
 ## 使用说明
 
@@ -143,7 +143,9 @@ node --test tests/pcm-worklet.test.cjs
 python -m compileall -q src tests
 ```
 
-默认测试使用可控的识别与翻译后端，无需下载模型，覆盖音频分段、整句缓冲、WebSocket、会话管理及 CLI 管线。CI 在 Ubuntu / Windows、Python 3.10 / 3.12 上运行。浏览器交互检查见 [`tests/browser_check.py`](tests/browser_check.py)，真实模型与部署验收见 [部署说明](deploy/README.md#验收)。
+`python -m pytest tests -q` 运行全部 Python 测试，`node --test tests/pcm-worklet.test.cjs` 验证浏览器端 PCM 降采样，`python -m compileall -q src tests` 做语法检查；也可单独运行某个模块，例如 `python -m pytest tests/test_translate.py -q`。
+
+默认测试使用可控的识别与翻译后端（假引擎与 mock），无需下载模型、不调用外部 API，覆盖音频分段与说话人分离、整句缓冲、纪要规则、翻译后端选择与回退、WebSocket 协议（含会话上限、翻译失败与非法输入）及浏览器音频重采样。CI 在 Ubuntu / Windows、Python 3.10 / 3.12 上运行，并额外执行 CLI `--help` 冒烟检查（Windows + 3.10 组合除外）。`tests/real_model_check.py`、`tests/stream_check.py` 等为可选真实模型验收脚本，不进入 CI；浏览器交互检查见 [`tests/browser_check.py`](tests/browser_check.py)，真实模型与部署验收见 [部署说明](deploy/README.md#验收)。
 
 ## 模型与开源许可
 

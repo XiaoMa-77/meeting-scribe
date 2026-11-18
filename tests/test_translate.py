@@ -91,3 +91,64 @@ class TestMarianPairs:
     def test_unsupported_pair_rejected(self):
         with pytest.raises(TranslationUnavailable):
             MarianTranslator("fr", "ja")
+
+
+class TestLLMTransport:
+    """Mock httpx: exercise the actual request shape and failure paths offline."""
+
+    @staticmethod
+    def _config(tmp_path):
+        config = tmp_path / "config.json"
+        config.write_text(
+            '{"base_url": "https://llm.example/v1/", "api_key": "k", "model": "m"}',
+            encoding="utf-8")
+        return config
+
+    def test_translate_posts_expected_payload_and_trims_result(self, tmp_path, monkeypatch):
+        import httpx
+
+        calls = []
+
+        class Response:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"choices": [{"message": {"content": "  译文  "}}]}
+
+        def fake_post(url, **kwargs):
+            calls.append((url, kwargs))
+            return Response()
+
+        monkeypatch.setattr(httpx, "post", fake_post)
+        result = LLMTranslator(self._config(tmp_path)).translate("hello", "en", "zh")
+        assert result == "译文"
+        url, kwargs = calls[0]
+        assert url == "https://llm.example/v1/chat/completions"
+        assert kwargs["timeout"] == 60.0
+        assert kwargs["json"]["model"] == "m"
+        assert kwargs["json"]["messages"][0]["content"] == (
+            "把下面的英文翻译成中文，只输出译文：\nhello")
+        assert kwargs["headers"]["Authorization"] == "Bearer k"
+
+    def test_timeout_propagates(self, tmp_path, monkeypatch):
+        import httpx
+
+        def timeout(*args, **kwargs):
+            raise httpx.TimeoutException("deadline exceeded")
+
+        monkeypatch.setattr(httpx, "post", timeout)
+        with pytest.raises(httpx.TimeoutException):
+            LLMTranslator(self._config(tmp_path)).translate("hello", "en", "zh")
+
+    def test_prefer_llm_never_tries_marian(self, monkeypatch):
+        import meeting_scribe.translate as t
+
+        class FakeLLM:
+            def translate(self, text, source, target):
+                return f"llm:{text}"
+
+        monkeypatch.setattr(t, "MarianTranslator", FailingMarian)
+        monkeypatch.setattr(t, "LLMTranslator", lambda *a, **k: FakeLLM())
+        result = Interpreter(prefer="llm").translate_text("hello", "zh")
+        assert result == ("llm:hello", "llm")
