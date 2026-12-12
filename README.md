@@ -10,9 +10,13 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 
-[在线体验](https://8.141.89.147/) · [快速开始](#快速开始) · [设计文档](DESIGN.md) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
+[字幕预览](#界面预览) · [快速开始](#快速开始) · [设计文档](DESIGN.md) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
 
 </div>
+
+![桌面字幕预览，使用演示文本](docs/images/live-caption-desktop.png)
+
+**第一次使用**　按[网页字幕安装步骤](#启动网页字幕)运行 `scribe-web`，在本机浏览器打开 http://localhost:8000 。音频会送到运行服务的机器处理，首次使用需下载模型。每 4 秒调度一次英文预览，实际延迟还取决于断句和推理时间。
 
 ## 项目简介
 
@@ -26,11 +30,9 @@ Meeting Scribe 面向英语讲座、学术报告和日常组会，提供网页�
 
 <p align="center">
   <img src="docs/images/live-caption-iphone.png" alt="手机端：大字中文字幕与英文对照" width="280">
-  &nbsp;&nbsp;
-  <img src="docs/images/live-caption-desktop.png" alt="桌面端：居中的双语字幕与收音控制" width="620">
 </p>
 
-*手机与桌面布局示意；截图中的字幕为演示文本。*
+*手机端示例。截图采用演示文本，不能用于判断实际识别准确率。*
 
 <details>
 <summary>查看设置与历史记录</summary>
@@ -62,6 +64,8 @@ Meeting Scribe 面向英语讲座、学术报告和日常组会，提供网页�
 2. 连续讲话时约每 4 秒生成一次英文识别预览；同一段预览原位修订。
 3. 已有后文支持的完整句子可以先翻译；末句结合标点与约 1.2 秒停顿确认。短暂停顿和音频窗口上限不会直接成为翻译边界。
 4. 未完成的内容继续接收后文，主画面保留上一句中文。结束听讲时处理尾句，未完句在记录中注明。
+
+时间戳按实际采样帧长度换算，尾部不足一帧的音频按真实时长计。空输入和完全落在录音开始前的切片返回空结果。
 
 识别音频窗口最多 24 秒；缺少标点且持续过长的文本有长度上限，以控制缓存。实际字幕延迟包含等待后文、上传、排队和模型推理时间，4 秒是预览调度间隔。自动断句仍受录音质量与识别结果影响。
 
