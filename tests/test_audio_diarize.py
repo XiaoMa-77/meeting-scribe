@@ -133,3 +133,21 @@ class TestDiarize:
     def test_empty_matrix(self):
         from meeting_scribe.diarize import agglomerative_cluster
         assert list(agglomerative_cluster(np.zeros((0, 26)), n_speakers=2)) == []
+
+
+def test_vad_positions_do_not_drift_with_incomplete_tail():
+    samples = np.zeros(1019, dtype=np.float32)
+    samples[300:690] = 1
+    spans = energy_vad(samples, 1000, pad_s=0)
+    assert len(spans) == 1
+    assert spans[0] == pytest.approx((0.30, 0.69))
+
+
+@pytest.mark.parametrize("src,dst", [(8000, 16000), (48000, 16000)])
+def test_empty_resample(src, dst):
+    output = resample(np.array([], dtype=np.float32), src, dst)
+    assert output.size == 0 and output.dtype == np.float32
+
+
+def test_slice_before_recording_is_empty():
+    assert slice_seconds(np.ones(100), 10, -10, -1).size == 0

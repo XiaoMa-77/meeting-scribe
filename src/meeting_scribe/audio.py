@@ -43,6 +43,10 @@ def resample(samples: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarray:
     the speech band — on 22 kHz TTS to 16 kHz this audibly wrecks whisper's
     Chinese transcription.
     """
+    if src_rate <= 0 or dst_rate <= 0:
+        raise ValueError("sample rates must be positive")
+    if not len(samples):
+        return np.empty(0, dtype=np.float32)
     if src_rate == dst_rate:
         return samples
     data = samples.astype(np.float64)
@@ -57,10 +61,14 @@ def resample(samples: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarray:
     return resampled.astype(np.float32)
 
 
+def _frame_size(rate: int, frame_ms: float) -> int:
+    return max(1, int(rate * frame_ms / 1000.0))
+
+
 def frame_energy(samples: np.ndarray, rate: int, frame_ms: float = 30.0
                  ) -> np.ndarray:
     """RMS energy per frame."""
-    size = max(1, int(rate * frame_ms / 1000.0))
+    size = _frame_size(rate, frame_ms)
     usable = len(samples) - len(samples) % size
     if usable <= 0:
         return np.zeros(0, dtype=np.float32)
@@ -78,10 +86,12 @@ def energy_vad(samples: np.ndarray, rate: int, *, noise_percentile: float = 20.0
     demands speech frames be several times louder, which is robust for the
     close-range recordings meetings and lectures actually produce.
     """
-    energies = frame_energy(samples, rate)
+    frame_ms = 30.0
+    energies = frame_energy(samples, rate, frame_ms)
     if len(energies) == 0:
         return []
-    frame_s = len(samples) / len(energies) / rate
+    # An incomplete final frame is excluded from the RMS calculation.
+    frame_s = _frame_size(rate, frame_ms) / rate
     floor = float(np.percentile(energies, noise_percentile))
     spread = float(np.percentile(energies, 95)) - floor
     threshold = floor + max(spread * 0.10, floor * (speech_ratio - 1.0), 1e-4)
@@ -110,4 +120,4 @@ def energy_vad(samples: np.ndarray, rate: int, *, noise_percentile: float = 20.0
 def slice_seconds(samples: np.ndarray, rate: int, start: float, end: float
                   ) -> np.ndarray:
     a, b = int(start * rate), int(end * rate)
-    return samples[max(0, a):min(len(samples), b)]
+    return samples[max(0, a):max(0, b)]
