@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "meeting-scribe"
-version = "0.1.0"
+version = "0.1.1"
 description = "Meeting/lecture minutes from audio: transcription, lightweight diarization, rule-based summary and action items, plus EN<->ZH simultaneous interpretation."
 readme = "README.md"
 license = { text = "MIT" }

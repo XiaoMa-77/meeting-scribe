@@ -8,9 +8,10 @@
 
 [![Tests](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoMa-77/meeting-scribe/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Release](https://img.shields.io/github/v/release/XiaoMa-77/meeting-scribe)](https://github.com/XiaoMa-77/meeting-scribe/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 
-[字幕预览](#界面预览) · [快速开始](#快速开始) · [设计文档](DESIGN.md) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
+[中文](README.md) · [English](README_EN.md) · [字幕预览](#界面预览) · [快速开始](#快速开始) · [设计文档](DESIGN.md) · [服务器部署](deploy/README.md) · [模型与许可](THIRD_PARTY_MODELS.md)
 
 </div>
 
